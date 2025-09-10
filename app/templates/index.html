@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>YOLOv8 Object Detection</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      text-align: center;
+    }
+    #preview {
+      margin-top: 20px;
+      max-width: 500px;
+    }
+    #result {
+      margin-top: 20px;
+      text-align: left;
+      display: inline-block;
+    }
+    .detections {
+      background: #f5f5f5;
+      padding: 10px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>YOLOv8 FastAPI — Object Detection</h1>
+
+  <!-- Upload form -->
+  <input type="file" id="fileInput" accept="image/*">
+  <button onclick="uploadImage()">Detect</button>
+
+  <!-- Preview -->
+  <div>
+    <img id="preview" src="" alt="Image preview will appear here"/>
+  </div>
+
+  <!-- Results -->
+  <div id="result"></div>
+
+  <script>
+    function uploadImage() {
+      const fileInput = document.getElementById("fileInput");
+      if (!fileInput.files.length) {
+        alert("Please select an image first.");
+        return;
+      }
+
+      const file = fileInput.files[0];
+      const formData = new FormData();
+      formData.append("file", file);
+
+      // Show preview
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById("preview").src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+
+      // Send to FastAPI backend
+      fetch("http://127.0.0.1:8000/detect/image", {
+        method: "POST",
+        body: formData
+      })
+      .then(response => response.json())
+      .then(data => {
+        console.log(data);
+        let resultDiv = document.getElementById("result");
+        if (data.detections) {
+          let html = "<h3>Detections:</h3><div class='detections'><ul>";
+          data.detections.forEach(det => {
+            html += `<li>${det.label} (conf: ${(det.confidence*100).toFixed(2)}%)</li>`;
+          });
+          html += "</ul></div>";
+          resultDiv.innerHTML = html;
+        } else {
+          resultDiv.innerHTML = "<p>No detections found.</p>";
+        }
+      })
+      .catch(error => {
+        console.error("Error:", error);
+        document.getElementById("result").innerHTML = "<p style='color:red;'>Error calling API</p>";
+      });
+    }
+  </script>
+</body>
+</html>
